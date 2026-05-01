@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MagdyPOS — برنامج كاشير للمطاعم والكافيهات</title>
+<meta name="description" content="برنامج كاشير سريع وبسيط للمطاعم والكافيهات في الإسكندرية. يعمل بدون إنترنت. مبيعات، مخزون، مصروفات، تقارير يومية." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --gold: #F5C842;
+  --gold-light: #FDE87A;
+  --gold-dim: rgba(245,200,66,0.15);
+  --gold-glow: rgba(245,200,66,0.35);
+  --dark: #080C14;
+  --dark2: #0D1421;
+  --dark3: #121A2B;
+  --card-bg: rgba(255,255,255,0.04);
+  --card-border: rgba(255,255,255,0.08);
+  --text: #F0EDE6;
+  --muted: rgba(240,237,230,0.6);
+  --accent: #22D3EE;
+  --success: #34D399;
+  --radius: 18px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Cairo', sans-serif;
+  background: var(--dark);
+  color: var(--text);
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* ─── NOISE TEXTURE OVERLAY ─── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.5;
+}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--dark); }
+::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 3px; }
+
+/* ─── UTILITIES ─── */
+.container { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+
+/* ─── HEADER ─── */
+header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(8,12,20,0.8);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(245,200,66,0.12);
+}
+.header-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 0; gap: 16px;
+}
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.brand-logo {
+  width: 42px; height: 42px; border-radius: 14px;
+  background: linear-gradient(135deg, var(--gold) 0%, #D4A017 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 15px; color: #000; letter-spacing: -0.5px;
+  box-shadow: 0 0 20px var(--gold-glow);
+}
+.brand-name { font-size: 20px; font-weight: 900; color: var(--text); }
+.brand-sub { font-size: 12px; color: var(--muted); margin-top: -2px; }
+
+nav { display: flex; align-items: center; gap: 6px; }
+nav a {
+  color: var(--muted); text-decoration: none; padding: 8px 14px;
+  border-radius: 10px; font-size: 15px; font-weight: 600;
+  transition: all 0.2s;
+}
+nav a:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+.btn-cta {
+  background: linear-gradient(135deg, var(--gold) 0%, #E6B800 100%);
+  color: #000 !important; font-weight: 800 !important;
+  padding: 10px 20px !important; border-radius: 12px !important;
+  box-shadow: 0 4px 20px var(--gold-glow);
+  transition: all 0.2s !important;
+}
+.btn-cta:hover { transform: translateY(-1px); box-shadow: 0 6px 28px var(--gold-glow) !important; background: linear-gradient(135deg,#FFD700,#E6B800) !important; }
+
+/* ─── HERO ─── */
+.hero {
+  position: relative; overflow: hidden;
+  padding: 80px 0 60px;
+}
+.hero-bg {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 900px 500px at 80% -20%, rgba(245,200,66,0.14) 0%, transparent 60%),
+    radial-gradient(ellipse 700px 400px at -10% 60%, rgba(34,211,238,0.07) 0%, transparent 55%),
+    radial-gradient(ellipse 600px 600px at 50% 120%, rgba(245,200,66,0.05) 0%, transparent 55%);
+}
+.hero-grid {
+  display: grid; grid-template-columns: 1.1fr 0.9fr;
+  gap: 48px; align-items: center; position: relative;
+}
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 16px; border-radius: 999px;
+  border: 1px solid rgba(245,200,66,0.3);
+  background: rgba(245,200,66,0.08);
+  font-size: 13px; font-weight: 700; color: var(--gold);
+  margin-bottom: 20px; animation: fadeUp 0.6s ease both;
+}
+.hero-tag::before { content: '●'; font-size: 8px; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+.hero h1 {
+  font-size: clamp(2rem, 5vw, 3rem); font-weight: 900;
+  line-height: 1.2; margin-bottom: 20px;
+  animation: fadeUp 0.6s 0.1s ease both;
+}
+.hero h1 span {
+  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero-desc {
+  font-size: 17px; line-height: 1.9; color: var(--muted);
+  margin-bottom: 28px; animation: fadeUp 0.6s 0.2s ease both;
+}
+.hero-actions {
+  display: flex; gap: 12px; flex-wrap: wrap;
+  animation: fadeUp 0.6s 0.3s ease both;
+}
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 14px 28px; border-radius: 14px;
+  background: linear-gradient(135deg, var(--gold) 0%, #E6B800 100%);
+  color: #000; font-weight: 800; font-size: 16px;
+  text-decoration: none;
+  box-shadow: 0 4px 24px var(--gold-glow);
+  transition: all 0.25s;
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 32px var(--gold-glow); }
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 14px 28px; border-radius: 14px;
+  background: rgba(255,255,255,0.06); border: 1px solid var(--card-border);
+  color: var(--text); font-weight: 700; font-size: 16px;
+  text-decoration: none; transition: all 0.25s;
+}
+.btn-secondary:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.15); }
+
+.hero-meta {
+  display: flex; gap: 20px; flex-wrap: wrap; margin-top: 24px;
+  animation: fadeUp 0.6s 0.4s ease both;
+}
+.hero-meta-item { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.hero-meta-item svg { color: var(--gold); flex-shrink: 0; }
+
+/* Video Box */
+.video-wrapper {
+  position: relative; border-radius: 20px; overflow: hidden;
+  border: 1px solid rgba(245,200,66,0.25);
+  box-shadow: 0 0 60px rgba(245,200,66,0.12), 0 24px 48px rgba(0,0,0,0.5);
+  animation: fadeUp 0.6s 0.2s ease both;
+  background: var(--dark2);
+  aspect-ratio: 16/9;
+}
+.video-wrapper iframe {
+  width: 100%; height: 100%; display: block; border: none;
+}
+.video-label {
+  position: absolute; bottom: 12px; right: 12px;
+  background: rgba(0,0,0,0.75); backdrop-filter: blur(8px);
+  padding: 6px 12px; border-radius: 8px;
+  font-size: 12px; font-weight: 700; color: var(--gold);
+  border: 1px solid rgba(245,200,66,0.2);
+}
+
+/* ─── TRUST STRIP ─── */
+.trust-strip {
+  border-top: 1px solid var(--card-border);
+  border-bottom: 1px solid var(--card-border);
+  background: rgba(255,255,255,0.015);
+  padding: 20px 0;
+}
+.trust-inner {
+  display: flex; align-items: center; justify-content: center;
+  gap: 40px; flex-wrap: wrap;
+}
+.trust-item {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 14px; font-weight: 700; color: var(--muted);
+}
+.trust-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--gold-dim); border: 1px solid rgba(245,200,66,0.2);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--gold); font-size: 18px;
+}
+
+/* ─── SECTION COMMONS ─── */
+.section { padding: 80px 0; }
+.section-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 800; letter-spacing: 1.5px;
+  color: var(--gold); text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.section-tag::before { content: ''; display: block; width: 20px; height: 2px; background: var(--gold); border-radius: 1px; }
+.section-title {
+  font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 900;
+  margin-bottom: 12px; line-height: 1.25;
+}
+.section-desc { font-size: 17px; color: var(--muted); max-width: 580px; line-height: 1.8; }
+
+/* ─── FEATURES ─── */
+.features-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 18px; margin-top: 48px;
+}
+.feat-card {
+  background: var(--card-bg); border: 1px solid var(--card-border);
+  border-radius: var(--radius); padding: 28px 24px;
+  transition: all 0.3s; position: relative; overflow: hidden;
+}
+.feat-card::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at var(--mx,50%) var(--my,50%), rgba(245,200,66,0.08), transparent 60%);
+  opacity: 0; transition: opacity 0.3s; pointer-events: none;
+}
+.feat-card:hover::before { opacity: 1; }
+.feat-card:hover { border-color: rgba(245,200,66,0.25); transform: translateY(-3px); box-shadow: 0 16px 40px rgba(0,0,0,0.3); }
+.feat-icon {
+  width: 52px; height: 52px; border-radius: 14px;
+  background: var(--gold-dim); border: 1px solid rgba(245,200,66,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; margin-bottom: 18px;
+}
+.feat-title { font-size: 18px; font-weight: 800; margin-bottom: 10px; }
+.feat-list { list-style: none; padding: 0; }
+.feat-list li {
+  font-size: 14px; color: var(--muted); padding: 5px 0;
+  display: flex; align-items: flex-start; gap: 8px; line-height: 1.5;
+}
+.feat-list li::before { content: '✓'; color: var(--gold); font-weight: 900; margin-top: 1px; flex-shrink: 0; }
+
+/* ─── HOW IT WORKS ─── */
+.how-section { background: linear-gradient(180deg, var(--dark) 0%, var(--dark2) 50%, var(--dark) 100%); }
+.steps-row {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 24px; margin-top: 48px; position: relative;
+}
+.steps-row::before {
+  content: '';
+  position: absolute; top: 30px; right: 60px; left: 60px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+  z-index: 0;
+}
+.step {
+  text-align: center; position: relative; z-index: 1;
+}
+.step-num {
+  width: 60px; height: 60px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold) 0%, #D4A017 100%);
+  color: #000; font-weight: 900; font-size: 22px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 18px; box-shadow: 0 0 28px var(--gold-glow);
+}
+.step-title { font-size: 16px; font-weight: 800; margin-bottom: 8px; }
+.step-desc { font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+/* ─── SCREENSHOT / DEMO SECTION ─── */
+.demo-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 32px; align-items: center; margin-top: 48px;
+}
+.demo-video-box {
+  border-radius: 20px; overflow: hidden;
+  border: 1px solid rgba(245,200,66,0.2);
+  box-shadow: 0 32px 64px rgba(0,0,0,0.5), 0 0 80px rgba(245,200,66,0.08);
+  aspect-ratio: 16/9;
+  background: var(--dark2);
+}
+.demo-video-box iframe { width: 100%; height: 100%; display: block; border: none; }
+.demo-points { display: flex; flex-direction: column; gap: 18px; }
+.demo-point {
+  display: flex; align-items: flex-start; gap: 16px;
+  padding: 18px; background: var(--card-bg); border: 1px solid var(--card-border);
+  border-radius: 14px; transition: all 0.3s;
+}
+.demo-point:hover { border-color: rgba(245,200,66,0.25); background: rgba(245,200,66,0.03); }
+.demo-point-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: var(--gold-dim); border: 1px solid rgba(245,200,66,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.demo-point-title { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+.demo-point-desc { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+/* ─── FAQ ─── */
+.faq-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr);
+  gap: 16px; margin-top: 40px;
+}
+.faq-item {
+  background: var(--card-bg); border: 1px solid var(--card-border);
+  border-radius: 14px; padding: 22px;
+  transition: all 0.3s;
+}
+.faq-item:hover { border-color: rgba(245,200,66,0.2); }
+.faq-q { font-size: 16px; font-weight: 800; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+.faq-q::before { content: '؟'; color: var(--gold); font-size: 18px; }
+.faq-a { font-size: 14px; color: var(--muted); line-height: 1.8; }
+
+/* ─── CONTACT ─── */
+.contact-section {
+  background: linear-gradient(135deg, rgba(245,200,66,0.05) 0%, rgba(34,211,238,0.03) 100%);
+  border-top: 1px solid var(--card-border);
+  border-bottom: 1px solid var(--card-border);
+}
+.contact-inner {
+  text-align: center; max-width: 680px; margin: 0 auto;
+}
+.contact-inner .section-title { margin-bottom: 10px; }
+.contact-inner .section-desc { margin: 0 auto 40px; }
+.contact-cards {
+  display: grid; grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+.contact-card {
+  background: rgba(255,255,255,0.04); border: 1px solid var(--card-border);
+  border-radius: 16px; padding: 24px; text-align: center;
+  transition: all 0.3s; text-decoration: none; color: var(--text);
+}
+.contact-card:hover { border-color: rgba(245,200,66,0.3); transform: translateY(-2px); box-shadow: 0 16px 40px rgba(0,0,0,0.3); }
+.contact-card-icon { font-size: 32px; margin-bottom: 10px; }
+.contact-card-label { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+.contact-card-value { font-size: 17px; font-weight: 800; color: var(--text); }
+.contact-card-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+.whatsapp-btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 16px 36px; border-radius: 16px; margin-top: 28px;
+  background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);
+  color: #fff; font-weight: 800; font-size: 18px;
+  text-decoration: none; box-shadow: 0 4px 28px rgba(37,211,102,0.3);
+  transition: all 0.3s;
+}
+.whatsapp-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 36px rgba(37,211,102,0.4); }
+
+/* ─── FOOTER ─── */
+footer {
+  padding: 32px 0;
+  border-top: 1px solid var(--card-border);
+  background: var(--dark2);
+}
+.footer-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
+}
+.footer-brand { display: flex; align-items: center; gap: 12px; }
+.footer-brand-logo {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--gold) 0%, #D4A017 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 13px; color: #000;
+}
+.footer-name { font-weight: 900; font-size: 16px; }
+.footer-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.footer-copy { font-size: 13px; color: var(--muted); }
+
+/* ─── ANIMATIONS ─── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.reveal {
+  opacity: 0; transform: translateY(30px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+/* ─── DIVIDER ─── */
+.gold-line {
+  width: 60px; height: 3px;
+  background: linear-gradient(90deg, var(--gold), transparent);
+  border-radius: 2px; margin-bottom: 16px;
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 1024px) {
+  .features-grid { grid-template-columns: repeat(2, 1fr); }
+  .steps-row { grid-template-columns: repeat(2, 1fr); }
+  .steps-row::before { display: none; }
+}
+@media (max-width: 768px) {
+  .hero-grid { grid-template-columns: 1fr; gap: 32px; }
+  .demo-grid { grid-template-columns: 1fr; }
+  .features-grid { grid-template-columns: 1fr; }
+  .faq-grid { grid-template-columns: 1fr; }
+  .contact-cards { grid-template-columns: 1fr; }
+  .steps-row { grid-template-columns: repeat(2, 1fr); }
+  nav a:not(.btn-cta) { display: none; }
+  .trust-inner { gap: 20px; }
+  .hero { padding: 48px 0 40px; }
+  .section { padding: 56px 0; }
+}
+@media (max-width: 480px) {
+  .steps-row { grid-template-columns: 1fr; }
+  .hero-actions { flex-direction: column; }
+  .btn-primary, .btn-secondary { justify-content: center; }
+  .footer-inner { justify-content: center; text-align: center; flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<!-- ─── HEADER ─── -->
+<header>
+  <div class="container header-inner">
+    <a href="#" class="brand">
+      <div class="brand-logo">MP</div>
+      <div>
+        <div class="brand-name">MagdyPOS</div>
+        <div class="brand-sub">برنامج كاشير Offline</div>
+      </div>
+    </a>
+    <nav>
+      <a href="#features">المميزات</a>
+      <a href="#faq">الأسئلة</a>
+      <a href="#contact" class="btn-cta">اطلب الآن 📲</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ─── HERO ─── -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="container hero-grid">
+    <div>
+      <div class="hero-tag">مخصص للكافيهات والمطاعم الصغيرة في مصر</div>
+      <h1>كاشير <span>سريع وذكي</span><br>بيشتغل من غير نت</h1>
+      <p class="hero-desc">
+        بيع أسرع، خصم خامات تلقائي، تتبع المصروفات، وتقارير يومية واضحة.
+        كل شيء بالعربي — على جهازك مباشرةً بدون اشتراك سحابي.
+      </p>
+      <div class="hero-actions">
+        <a href="https://wa.me/201065174916?text=مرحبا، أريد معرفة المزيد عن MagdyPOS" target="_blank" class="btn-primary">
+          💬 تواصل على واتساب
+        </a>
+        <a href="#features" class="btn-secondary">
+          🎥 شوف المميزات
+        </a>
+      </div>
+      <div class="hero-meta">
+        <div class="hero-meta-item">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          الإسكندرية — مصر
+        </div>
+        <div class="hero-meta-item">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+          Windows + SQLite
+        </div>
+        <div class="hero-meta-item">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+          تركيب + تدريب + دعم
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="video-wrapper">
+        <iframe
+          src="https://www.youtube.com/embed/M9zXITkQqMg?rel=0&modestbranding=1&color=white"
+          title="MagdyPOS Demo"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen>
+        </iframe>
+        <div class="video-label">▶ شاهد العرض التجريبي</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── TRUST STRIP ─── -->
+<div class="trust-strip">
+  <div class="container trust-inner">
+    <div class="trust-item"><div class="trust-icon">🚫</div> بدون إنترنت — offline 100%</div>
+    <div class="trust-item"><div class="trust-icon">⚡</div> بيع في ثوانٍ</div>
+    <div class="trust-item"><div class="trust-icon">🇪🇬</div> واجهة عربية بالكامل</div>
+    <div class="trust-item"><div class="trust-icon">📊</div> تقارير يومية فورية</div>
+    <div class="trust-item"><div class="trust-icon">🛠️</div> تركيب وتدريب داخل الإسكندرية</div>
+  </div>
+</div>
+
+<!-- ─── FEATURES ─── -->
+<section id="features" class="section">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-tag">المميزات</div>
+      <div class="gold-line"></div>
+      <h2 class="section-title">كل اللي محتاجه في مكان واحد</h2>
+      <p class="section-desc">من لحظة فتح المحل لحد ما تقفل — MagdyPOS بيديك كل الأدوات اللي محتاجها.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feat-card reveal">
+        <div class="feat-icon">🛒</div>
+        <div class="feat-title">نقطة بيع سريعة</div>
+        <ul class="feat-list">
+          <li>واجهة لمس سهلة وسريعة</li>
+          <li>خصومات وملاحظات وبقشيش</li>
+          <li>عرض كامل تفاصيل الطلبات</li>
+          <li>طباعة فواتير حسب نوع الطابعة</li>
+        </ul>
+      </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon">📦</div>
+        <div class="feat-title">إدارة المخزون والخامات</div>
+        <ul class="feat-list">
+          <li>إضافة خامات بوحدة قياس مخصصة</li>
+          <li>خصم تلقائي عند كل عملية بيع</li>
+          <li>تنبيه فوري عند نقص المخزون</li>
+          <li>سجل حركات المخزون كامل</li>
+        </ul>
+      </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon">💸</div>
+        <div class="feat-title">المصروفات والمشتريات</div>
+        <ul class="feat-list">
+          <li>تسجيل مصروفات يومية بسهولة</li>
+          <li>مشتريات مرتبطة بخامة ترفع المخزون</li>
+          <li>تقرير الإيراد: مبيعات ناقص مصروفات</li>
+          <li>كل شيء مرتب وواضح</li>
+        </ul>
+      </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon">📈</div>
+        <div class="feat-title">تقارير ذكية</div>
+        <ul class="feat-list">
+          <li>ملخص اليوم: مبيعات، مصروفات، صافي</li>
+          <li>تصدير Excel (CSV) بضغطة واحدة</li>
+          <li>تقارير أداء المنتجات</li>
+          <li>بيانات موثوقة لاتخاذ قرارات صح</li>
+        </ul>
+      </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon">👥</div>
+        <div class="feat-title">الموظفين والحضور</div>
+        <ul class="feat-list">
+          <li>تسجيل حضور وانصراف</li>
+          <li>تقرير أسبوعي للموظفين</li>
+          <li>صلاحيات مختلفة لكل مستخدم</li>
+        </ul>
+      </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon">🔒</div>
+        <div class="feat-title">أمان وسهولة</div>
+        <ul class="feat-list">
+          <li>بيانات على جهازك فقط — لا سحابة</li>
+          <li>نسخ احتياطي Backup/Restore</li>
+          <li>يشتغل حتى لو انقطع الكهرباء ورجع</li>
+          <li>لا اشتراكات — دفعة واحدة</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── HOW IT WORKS ─── -->
+<section class="section how-section">
+  <div class="container">
+    <div class="reveal" style="text-align:center">
+      <div class="section-tag" style="justify-content:center">كيف يعمل</div>
+      <div class="gold-line" style="margin:0 auto 16px"></div>
+      <h2 class="section-title">تبدأ تشتغل في 4 خطوات</h2>
+    </div>
+    <div class="steps-row">
+      <div class="step reveal">
+        <div class="step-num">١</div>
+        <div class="step-title">تواصل معنا</div>
+        <div class="step-desc">بعت رسالة على واتساب وإحنا بنتواصل معاك خلال نفس اليوم</div>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">٢</div>
+        <div class="step-title">التركيب والإعداد</div>
+        <div class="step-desc">بنيجي محلك أو بنعمل الإعداد عن بُعد حسب احتياجك</div>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">٣</div>
+        <div class="step-title">التدريب</div>
+        <div class="step-desc">بشرح لك وللموظفين إزاي تستخدم البرنامج بكفاءة</div>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">٤</div>
+        <div class="step-title">تشغيل فوري</div>
+        <div class="step-desc">من نفس اليوم تبدأ تشتغل وتبيع وتتابع كل شيء</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── DEMO ─── -->
+<section class="section">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-tag">العرض التجريبي</div>
+      <div class="gold-line"></div>
+      <h2 class="section-title">شوف البرنامج بنفسك</h2>
+      <p class="section-desc">شاهد كيف يعمل MagdyPOS في الواقع — سريع، بسيط، ومصمم للبيئة المصرية.</p>
+    </div>
+    <div class="demo-grid">
+      <div class="demo-video-box reveal">
+        <iframe
+          src="https://www.youtube.com/embed/M9zXITkQqMg?rel=0&modestbranding=1&color=white"
+          title="MagdyPOS Demo"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen>
+        </iframe>
+      </div>
+      <div class="demo-points reveal">
+        <div class="demo-point">
+          <div class="demo-point-icon">⚡</div>
+          <div>
+            <div class="demo-point-title">سرعة في البيع</div>
+            <div class="demo-point-desc">إضافة منتجات وإتمام الطلب في ثوانٍ — بدون تعقيد أو خطوات زيادة</div>
+          </div>
+        </div>
+        <div class="demo-point">
+          <div class="demo-point-icon">📉</div>
+          <div>
+            <div class="demo-point-title">خصم خامات تلقائي</div>
+            <div class="demo-point-desc">كل ما تبيع كوباية قهوة، الكميات بتتخصم لوحدها من المخزون</div>
+          </div>
+        </div>
+        <div class="demo-point">
+          <div class="demo-point-icon">💡</div>
+          <div>
+            <div class="demo-point-title">واجهة عربية بالكامل</div>
+            <div class="demo-point-desc">مصممة لأصحاب المطاعم المصريين — مش ترجمة لبرنامج أجنبي</div>
+          </div>
+        </div>
+        <div class="demo-point">
+          <div class="demo-point-icon">📊</div>
+          <div>
+            <div class="demo-point-title">تقرير اليوم في ثانية</div>
+            <div class="demo-point-desc">في نهاية اليوم شوف كل المبيعات والمصروفات والصافي بضغطة واحدة</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FAQ ─── -->
+<section id="faq" class="section" style="background: var(--dark2);">
+  <div class="container">
+    <div class="reveal" style="text-align:center">
+      <div class="section-tag" style="justify-content:center">الأسئلة الشائعة</div>
+      <div class="gold-line" style="margin:0 auto 16px"></div>
+      <h2 class="section-title">أسئلة بتيجي في البال</h2>
+    </div>
+    <div class="faq-grid">
+      <div class="faq-item reveal">
+        <div class="faq-q">هل البرنامج يحتاج إنترنت؟</div>
+        <div class="faq-a">لأ خالص. يشتغل بالكامل Offline على نفس الجهاز. لو انقطع النت أو الراوتر وقع — ما يأثرش على شغلك ولا على بيانات المبيعات.</div>
+      </div>
+      <div class="faq-item reveal">
+        <div class="faq-q">هل يدعم طباعة الفواتير؟</div>
+        <div class="faq-a">أيوه، ممكن يتربط بطابعة الفواتير. نوع الطابعة بيتحدد أثناء التركيب عندك وبنضبطها صح.</div>
+      </div>
+      <div class="faq-item reveal">
+        <div class="faq-q">إيه لو خسيت البيانات؟</div>
+        <div class="faq-a">في نظام Backup/Restore سهل — بتعمل نسخة احتياطية على فلاشة أو مجلد، وتقدر تسترجع البيانات في أي وقت.</div>
+      </div>
+      <div class="faq-item reveal">
+        <div class="faq-q">مناسب لإيه بالظبط؟</div>
+        <div class="faq-a">كافيهات، مطاعم صغيرة، عصائر، حلويات، محلات أكل تيك أواي — أي محل فيه بيع يومي ومخزون خامات.</div>
+      </div>
+      <div class="faq-item reveal">
+        <div class="faq-q">ممكن نشوف عرض قبل ما ندفع؟</div>
+        <div class="faq-a">بالتأكيد. تواصل معنا وبنرتب عرض توضيحي على جهازك أو عن بُعد — من غير أي التزام.</div>
+      </div>
+      <div class="faq-item reveal">
+        <div class="faq-q">هل في دعم بعد التركيب؟</div>
+        <div class="faq-a">أيوه. بنديك دعم بعد التركيب وتدريب لك وللموظفين. ومتاح صيانة ومتابعة لو محتاج.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── CONTACT ─── -->
+<section id="contact" class="section contact-section">
+  <div class="container">
+    <div class="contact-inner reveal">
+      <div class="section-tag" style="justify-content:center">تواصل معنا</div>
+      <div class="gold-line" style="margin:0 auto 16px"></div>
+      <h2 class="section-title">جاهز تبدأ؟</h2>
+      <p class="section-desc">بعت رسالة على واتساب وإحنا بنرد عليك ونرتب الموعد في أسرع وقت.</p>
+
+      <a href="https://wa.me/201065174916?text=مرحبا، أريد معرفة المزيد عن برنامج MagdyPOS" target="_blank" class="whatsapp-btn">
+        <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        ابعت رسالة على واتساب
+      </a>
+
+      <div class="contact-cards" style="margin-top:24px">
+        <div class="contact-card">
+          <div class="contact-card-icon">📱</div>
+          <div class="contact-card-label">واتساب / مكالمة</div>
+          <div class="contact-card-value" dir="ltr">+20 106 517 4916</div>
+        </div>
+        <div class="contact-card">
+          <div class="contact-card-icon">📍</div>
+          <div class="contact-card-label">نطاق التركيب</div>
+          <div class="contact-card-value">الإسكندرية</div>
+          <div class="contact-card-sub">جميع مناطق المحافظة</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FOOTER ─── -->
+<footer>
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <div class="footer-brand-logo">MP</div>
+      <div>
+        <div class="footer-name">MagdyPOS</div>
+        <div class="footer-sub">برنامج كاشير للمطاعم والكافيهات — Offline</div>
+      </div>
+    </div>
+    <div class="footer-copy">© 2026 MagdyPOS — الإسكندرية، مصر</div>
+  </div>
+</footer>
+
+<script>
+// Reveal on scroll
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+      observer.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+document.querySelectorAll('.reveal').forEach((el, i) => {
+  el.style.transitionDelay = (i % 4) * 0.08 + 's';
+  observer.observe(el);
+});
+
+// Card mouse glow
+document.querySelectorAll('.feat-card').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
+    card.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
+  });
+});
+</script>
+</body>
+</html>
